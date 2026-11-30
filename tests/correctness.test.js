@@ -88,7 +88,11 @@ test('debounce: bare unfenced arrow function is still scored (#65)', () => {
 
 // --- CSV sum ---
 
-test('csv: correct pandas one-liner passes', () => {
+// CI installs pandas; locally, skip instead of failing when it is missing.
+const hasPandas = ['python3', 'python'].some((cmd) =>
+  require('node:child_process').spawnSync(cmd, ['-c', 'import pandas']).status === 0);
+
+test('csv: correct pandas one-liner passes', { skip: !hasPandas && 'pandas not installed' }, () => {
   const result = check(
     "Write Python code that reads sales.csv and sums the 'amount' column.",
     'python',

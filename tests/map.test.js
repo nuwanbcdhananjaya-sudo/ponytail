@@ -28,3 +28,13 @@ assert.ok(!/NOTICE|asking|leaked|outside/.test(map), map);
 assert.ok(map.includes('src/: Foo, Bar, baz'), map);
 assert.ok(map.includes('self.helper'), map);
 fs.rmSync(dir, { recursive: true, force: true });
+
+// One unreadable folder (macOS privacy EPERM, EACCES) must skip that folder, not lose the whole map.
+if (process.platform !== 'win32' && process.getuid() !== 0) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-map-'));
+  fs.mkdirSync(path.join(d, 'lib'));
+  fs.writeFileSync(path.join(d, 'lib', 'util.js'), 'export function helper() {}\n');
+  fs.mkdirSync(path.join(d, 'locked'), { mode: 0o000 });
+  try { assert.ok(buildMap(d).includes('lib/: helper'), 'map lost to an unreadable folder'); }
+  finally { fs.chmodSync(path.join(d, 'locked'), 0o755); fs.rmSync(d, { recursive: true, force: true }); }
+}
